@@ -694,16 +694,33 @@ confs:
 - name: SlackWorkspaceIncomingWebhook_v1
   fields:
   - { name: channel, type: string, isRequired: true }
-  - { name: targets, type: SlackWorkspaceIncomingWebhookTarget_v1, isList: true, isRequired: true }
+  - { name: targets, type: SlackWorkspaceIncomingWebhookTarget_v1, isList: true, isInterface: true, isRequired: true }
 
 - name: SlackWorkspaceIncomingWebhookTarget_v1
+  isInterface: true
+  interfaceResolve:
+    strategy: fieldMap
+    field: type
+    fieldMap:
+      vault-secret: SlackWorkspaceIncomingWebhookVaultSecretTarget_v1
+      hcp-terraform-variable-set: SlackWorkspaceIncomingWebhookHcpTerraformVariableSetTarget_v1
   fields:
   - { name: type, type: string, isRequired: true }
-  - { name: path, type: string }
-  - { name: field, type: string }
-  - { name: project, type: string }
-  - { name: name, type: string }
-  - { name: variable, type: string }
+
+- name: SlackWorkspaceIncomingWebhookVaultSecretTarget_v1
+  interface: SlackWorkspaceIncomingWebhookTarget_v1
+  fields:
+  - { name: type, type: string, isRequired: true }
+  - { name: path, type: string, isRequired: true }
+  - { name: field, type: string, isRequired: true }
+
+- name: SlackWorkspaceIncomingWebhookHcpTerraformVariableSetTarget_v1
+  interface: SlackWorkspaceIncomingWebhookTarget_v1
+  fields:
+  - { name: type, type: string, isRequired: true }
+  - { name: project, type: string, isRequired: true }
+  - { name: name, type: string, isRequired: true }
+  - { name: variable, type: string, isRequired: true }
 
 - name: DynatraceEnvironment_v1
   datafile: /dependencies/dynatrace-environment-1.yml
