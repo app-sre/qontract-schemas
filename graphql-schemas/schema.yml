@@ -3175,6 +3175,7 @@ confs:
   - { name: name, type: string, isRequired: true }
   - { name: description, type: string, isRequired: true }
   - { name: address, type: string, isRequired: true }
+  - { name: namespace, type: string }
   - { name: auth, type: VaultInstanceAuth_v1, isInterface: true, isRequired: true }
   - { name: replication, type: VaultReplicationConfig_v1, isList: true}
 
