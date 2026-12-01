@@ -40,6 +40,18 @@ properties:
       The base URL or address of the Vault API endpoint for this instance.
       Used by vault-manager and integrations to connect to the Vault cluster.
 
+  namespace:
+    type: string
+    pattern: "^[a-zA-Z0-9][a-zA-Z0-9._-]*(/[a-zA-Z0-9][a-zA-Z0-9._-]*)*$"
+    not:
+      pattern: "(^|/)(root|sys|audit|auth|cubbyhole|identity)(/|$)"
+    description: |
+      Optional Vault Enterprise namespace path (for example, "admin" for HCP
+      Vault Dedicated or self-managed Vault Enterprise using a dedicated admin
+      namespace). When omitted, operations target the root namespace. Must not
+      have leading or trailing slashes or use Vault reserved namespace names
+      (root, sys, audit, auth, cubbyhole, identity).
+
   auth:
     "$ref": "/vault-config/instance-auth-1.yml"
     description: |
