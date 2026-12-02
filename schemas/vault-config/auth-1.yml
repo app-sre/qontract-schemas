@@ -173,6 +173,14 @@ properties:
               description: |
                 The OIDC discovery URL used to validate JWT tokens. Mutually
                 exclusive with jwt_validation_pubkeys and jwks_url.
+            oidc_discovery_ca_pem:
+              type: string
+              description: |
+                The CA certificate or chain of certificates, in PEM format, to
+                use to validate connections to the OIDC discovery URL. Required
+                when the discovery URL is served with a certificate that is not
+                trusted by the Vault server's system trust store. If not set,
+                system certificates are used.
             jwks_url:
               type: string
               description: |
