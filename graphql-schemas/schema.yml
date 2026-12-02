@@ -239,6 +239,7 @@ confs:
       github: VaultAuthConfigGithub_v1
       oidc: VaultAuthConfigOidc_v1
       kubernetes: VaultAuthConfigKubernetes_v1
+      jwt: VaultAuthConfigJwt_v1
   fields:
   - { name: _type, type: string, isRequired: true }
 
@@ -269,6 +270,17 @@ confs:
   - { name: kubernetes_ca_cert, type: VaultSecret_v1 }
   - { name: kubernetes_ca_cert_kv_version, type: string }
   - { name: disable_local_ca_jwt, type: boolean }
+
+- name: VaultAuthConfigJwt_v1
+  interface: VaultAuthConfig_v1
+  fields:
+  - { name: _type, type: string, isRequired: true }
+  - { name: default_role, type: string }
+  - { name: oidc_discovery_url, type: string }
+  - { name: oidc_discovery_ca_pem, type: string }
+  - { name: jwks_url, type: string }
+  - { name: jwt_validation_pubkeys, type: string, isList: true }
+  - { name: bound_issuer, type: string }
 
 - name: VaultAuthSettings_v1
   fields:
