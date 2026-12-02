@@ -11,160 +11,99 @@ def get_common_def_validator(schemas, definition_name: str) -> Draft6Validator:
     )
 
 
+METADATA_OMITTED = object()
+
+
 @pytest.mark.parametrize(
-    "resource,expected_valid",
+    "metadata,expected_valid",
     [
-        # Existing VaultSecret without metadata remains valid
-        (
+        pytest.param(METADATA_OMITTED, True, id="metadata-omitted"),
+        pytest.param(
             {
-                "provider": "vault-secret",
-                "path": "osd-sre/configuration-anomaly-detection/pd/prod",
-                "version": 13,
+                "rotationRing": "outer",
+                "credentialType": "saas-token",
             },
             True,
+            id="partial-metadata",
         ),
-        # Partial metadata override is valid
-        (
+        pytest.param(
             {
-                "provider": "vault-secret",
-                "path": "osd-sre/configuration-anomaly-detection/pd/prod",
-                "version": 13,
-                "metadata": {
-                    "rotationRing": "outer",
-                    "credentialType": "saas-token",
-                },
+                "owner": "rosa-sre",
+                "rotationRing": "outer",
+                "credentialType": "aws-iam-key",
+                "producer": "erv2",
+                "pickupMode": "qontract-recycle",
             },
             True,
+            id="full-metadata",
         ),
-        # Full metadata block is valid
-        (
+        pytest.param(
             {
-                "provider": "vault-secret",
-                "path": "rosa-sre/apps/prod/route53-creds",
-                "version": 4,
-                "metadata": {
-                    "owner": "rosa-sre",
-                    "rotationRing": "outer",
-                    "credentialType": "aws-iam-key",
-                    "producer": "erv2",
-                    "pickupMode": "qontract-recycle",
-                },
+                "rotationRing": "unknown",
+                "credentialType": "other",
+                "producer": "unknown",
+                "pickupMode": "other",
             },
             True,
+            id="other-and-unknown",
         ),
-        # Explicit "other" and "unknown" values distinguish reviewed from omitted
-        (
-            {
-                "provider": "vault-secret",
-                "path": "osd-sre/legacy/example",
-                "version": 1,
-                "metadata": {
-                    "rotationRing": "unknown",
-                    "credentialType": "unknown",
-                    "producer": "other",
-                    "pickupMode": "unknown",
-                },
-            },
-            True,
-        ),
-        (
-            {
-                "provider": "vault-secret",
-                "path": "osd-sre/legacy/custom-consumer",
-                "version": 1,
-                "metadata": {
-                    "credentialType": "other",
-                    "producer": "unknown",
-                    "pickupMode": "other",
-                },
-            },
-            True,
-        ),
-        # Invalid enum value is rejected
-        (
-            {
-                "provider": "vault-secret",
-                "path": "rosa-sre/apps/prod/route53-creds",
-                "version": 4,
-                "metadata": {
-                    "rotationRing": "p1",
-                },
-            },
+        pytest.param(
+            {"rotationRing": "p1"},
             False,
+            id="invalid-rotation-ring",
         ),
-        # Unknown metadata key is rejected (additionalProperties: false)
-        (
-            {
-                "provider": "vault-secret",
-                "path": "rosa-sre/apps/prod/route53-creds",
-                "version": 4,
-                "metadata": {
-                    "rotationRing": "outer",
-                    "unexpectedKey": "value",
-                },
-            },
+        pytest.param(
+            {"producer": "unknown-system"},
             False,
+            id="invalid-producer",
+        ),
+        pytest.param(
+            {"unexpectedKey": "value"},
+            False,
+            id="additional-property",
         ),
     ],
 )
-def test_openshift_resource_vault_secret_metadata(schemas, resource, expected_valid):
-    validator = get_schema_object_validator(
+def test_vault_secret_metadata_contract(schemas, metadata, expected_valid):
+    openshift_resource = {
+        "provider": "vault-secret",
+        "path": "rosa-sre/apps/prod/route53-creds",
+        "version": 4,
+    }
+    common_vault_secret = {
+        "path": "app-sre-v2/creds/gcp/gcr-push",
+        "field": "token",
+        "version": 2,
+    }
+    if metadata is not METADATA_OMITTED:
+        openshift_resource["metadata"] = metadata
+        common_vault_secret["metadata"] = metadata
+
+    openshift_validator = get_schema_object_validator(
         schemas, "/openshift/openshift-resource-vault-secret-1.yml"
     )
-    assert validator.is_valid(resource) is expected_valid
+    common_validator = get_common_def_validator(schemas, "vaultSecret")
+
+    assert openshift_validator.is_valid(openshift_resource) is expected_valid
+    assert common_validator.is_valid(common_vault_secret) is expected_valid
 
 
-@pytest.mark.parametrize(
-    "secret_ref,expected_valid",
-    [
-        # Existing vaultSecret reference without metadata remains valid
-        (
-            {
-                "path": "app-sre-v2/creds/gcp/gcr-push",
-                "field": "token",
-                "version": 2,
-            },
-            True,
-        ),
-        # Control-plane vaultSecret reference with metadata is valid
-        (
-            {
-                "path": "app-sre-v2/creds/gcp/gcr-push",
-                "field": "token",
-                "version": 2,
-                "metadata": {
-                    "owner": "app-sre",
-                    "rotationRing": "outer",
-                    "credentialType": "gcp-sa",
-                    "producer": "manual",
-                },
-            },
-            True,
-        ),
-        # Invalid producer enum is rejected
-        (
-            {
-                "path": "app-sre-v2/creds/gcp/gcr-push",
-                "field": "token",
-                "metadata": {
-                    "producer": "unknown-system",
-                },
-            },
-            False,
-        ),
-        # Extra unexpected key is rejected
-        (
-            {
-                "path": "app-sre-v2/creds/gcp/gcr-push",
-                "field": "token",
-                "metadata": {
-                    "extra": "nope",
-                },
-            },
-            False,
-        ),
-    ],
-)
-def test_common_vault_secret_metadata(schemas, secret_ref, expected_valid):
-    validator = get_common_def_validator(schemas, "vaultSecret")
-    assert validator.is_valid(secret_ref) is expected_valid
+def test_secret_metadata_is_owned_by_parent_schemas(schemas):
+    common_schema = schemas["/common-1.json"]
+    openshift_schema = schemas[
+        "/openshift/openshift-resource-vault-secret-1.yml"
+    ]
+
+    assert "secretMetadata" not in common_schema["definitions"]
+
+    common_metadata = common_schema["definitions"]["vaultSecret"]["properties"][
+        "metadata"
+    ]
+    openshift_metadata = openshift_schema["properties"]["metadata"]
+
+    assert "$ref" not in common_metadata
+    assert "$ref" not in openshift_metadata
+    assert common_metadata["type"] == openshift_metadata["type"] == "object"
+    assert common_metadata["additionalProperties"] is False
+    assert openshift_metadata["additionalProperties"] is False
+    assert common_metadata["properties"] == openshift_metadata["properties"]
