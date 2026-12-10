@@ -15,8 +15,10 @@ properties:
     - /app-interface/database-access-1.yml
   name:
     type: string
+    pattern: "^[A-Za-z0-9_-]+$"
     description: |
-      The name of the database access object.
+      The name of the database access object. It is used to build state and
+      Vault keys, so only letters, digits, '_' and '-' are allowed.
   username:
     "$ref": "/common-1.json#/definitions/psqlIdentifier"
     description: |
