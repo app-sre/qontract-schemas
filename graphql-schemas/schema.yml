@@ -3240,6 +3240,7 @@ confs:
     fieldMap:
       approle: VaultInstanceAuthApprole_v1
       token: VaultInstanceAuthToken_v1
+      kubernetes: VaultInstanceAuthKubernetes_v1
   fields:
   - { name: provider, type: string, isRequired: true }
   - { name: secretEngine, type: string, isRequired: true }
@@ -3261,6 +3262,14 @@ confs:
   - { name: secretEngine, type: string, isRequired: true }
   - { name: token, type: VaultSecret_v1, isRequired: true }
   - { name: kubeRoleName, type: string }
+
+- name: VaultInstanceAuthKubernetes_v1
+  interface: VaultInstanceAuth_v1
+  fields:
+  - { name: provider, type: string, isRequired: true }
+  - { name: secretEngine, type: string, isRequired: true }
+  - { name: kubeRoleName, type: string, isRequired: true }
+  - { name: kubeAuthMount, type: string }
 
 - name: OidcPermission_v1
   datafile: /access/oidc-permission-1.yml
