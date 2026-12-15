@@ -42,7 +42,6 @@ properties:
       - ocm-github-idp
       - ocm-oidc-idp
       - ocm-groups
-      - ocm-machine-pools
       - ocm-machine-pools-api
       - ocm-upgrade-scheduler
       - slack-usergroups
