@@ -6,7 +6,7 @@ COPY schemas schemas
 COPY graphql-schemas graphql-schemas
 COPY LICENSE /licenses/LICENSE
 
-FROM registry.access.redhat.com/ubi10/python-314-minimal:10.3-1797494977@sha256:2cbf5dc78289094e982ed9acd10cf1739bc09681816843246d2e04a43a9328e8 AS test
+FROM registry.access.redhat.com/ubi10/python-314-minimal:10.3-1797827322@sha256:a855d75519bd86810b7ae14b12002388e300c14902a9355cac77dacfbd9635b7 AS test
 
 WORKDIR /schemas
 
